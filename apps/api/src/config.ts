@@ -115,4 +115,7 @@ export const config = {
 
   // Demo mode — forced false in production (see deriveDemoMode)
   demoMode: deriveDemoMode(process.env.DEMO_MODE, process.env.NODE_ENV),
+
+  // Bazaar demo lock cap in USDC (prevents trial runs from draining platform balance)
+  bazaarDemoLockCapUsdc: parseFloat(process.env.BAZAAR_DEMO_LOCK_CAP_USDC || "0.01"),
 } as const;

@@ -191,11 +191,13 @@ export async function lockAtomicSwap(params: {
   amountUsdc: number;     // USDC to lock as collateral for the swap
   secretHash: string;     // 64-char hex — sha256 of the HTLC preimage
   timeoutMinutes?: number;
-}): Promise<{ txHash: string; swapId: string; explorerUrl: string }> {
-  const { amountUsdc, secretHash, timeoutMinutes = 60 } = params;
+  capUsdc?: number;       // Optional cap for demo mode; if provided and exceeded, actual lock is capped
+}): Promise<{ txHash: string; swapId: string; explorerUrl: string; lockedAmount: number; capped: boolean }> {
+  const { amountUsdc, secretHash, timeoutMinutes = 60, capUsdc } = params;
 
-  // Cap demo lock at 0.01 USDC to preserve platform balance for many trial runs
-  const lockAmount = Math.min(amountUsdc, 0.01);
+  // Apply cap if provided (demo mode); otherwise lock the full amount
+  const lockAmount = capUsdc !== undefined ? Math.min(amountUsdc, capUsdc) : amountUsdc;
+  const capped = capUsdc !== undefined && amountUsdc > capUsdc;
   const amountStroops = BigInt(Math.round(lockAmount * 10_000_000));
 
   try {
@@ -219,6 +221,8 @@ export async function lockAtomicSwap(params: {
       txHash,
       swapId,
       explorerUrl: `https://stellar.expert/explorer/testnet/tx/${txHash}`,
+      lockedAmount: lockAmount,
+      capped,
     };
   } catch (err: any) {
     // No hay fallback. Esta es una capa de liquidacion: devolver un txHash que
