@@ -466,7 +466,14 @@ export async function bazaarRoutes(fastify: FastifyInstance): Promise<void> {
       // el intent queda como estaba y no se registra reputacion: no hubo swap.
       let lock: Awaited<ReturnType<typeof lockAtomicSwap>>;
       try {
-        lock = await lockAtomicSwap({ amountUsdc, secretHash, timeoutMinutes: 60 });
+        // Pass the demo cap from config to lockAtomicSwap
+        const { config: appConfig } = await import('../config.js');
+        lock = await lockAtomicSwap({
+          amountUsdc,
+          secretHash,
+          timeoutMinutes: 60,
+          capUsdc: appConfig.bazaarDemoLockCapUsdc,
+        });
       } catch (err: any) {
         const reason = err?.message ?? String(err);
         fastify.log.error(`Bazaar: on-chain lock failed for intent ${body.intent_id}: ${reason}`);
@@ -504,6 +511,12 @@ export async function bazaarRoutes(fastify: FastifyInstance): Promise<void> {
           htlc_tx_hash: lock.txHash,
           htlc_explorer_url: lock.explorerUrl,
           swap_id: lock.swapId,
+        },
+        // Expose the actual locked amount and whether it was capped
+        lock_details: {
+          requested_amount_usdc: amountUsdc,
+          locked_amount_usdc: lock.lockedAmount,
+          capped: lock.capped,
         },
         agent_reputation_updated: false,
         reputation_update: "deferred_until_settlement",
